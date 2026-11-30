@@ -197,7 +197,7 @@ for v in final:
 n_filtered = sum(1 for v in annotated if v["filter"] != "PASS")
 md = f"""# {SAMPLE} 변이검출 결과 요약
 
-> 자동 생성 파일 (workflow/scripts/make_report.py). 연구·학습용이며 임상 판독 자료가 아님.
+> 자동 생성 파일 (workflow/scripts/make_report.py). 연구·학습용이며 임상 판독 자료가 아니다.
 
 ## 1. Coverage (타깃 평균 depth {mean_depth}x)
 
