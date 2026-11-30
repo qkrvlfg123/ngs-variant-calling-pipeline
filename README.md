@@ -40,6 +40,8 @@ MultiQC HTML, 최종 VCF).
 
 전체 파이프라인은 한 번의 명령으로 끝까지 실행되는 상태(Snakemake rule 22개).
 
+처음 읽는 경우 [`docs/학습가이드.md`](docs/학습가이드.md) 에 배경(FASTQ→BAM→VCF), 단계 순서를 그렇게 정한 이유, 실행 순서와 성공 확인 기준, 결과 해석, 자기 점검 문답을 정리해 두었다.
+
 ## 파이프라인 구조
 
 ```
@@ -219,6 +221,7 @@ workflow/scripts/               make_targets.py / benchmark.py / make_report.py
 scripts/                        setup_wsl.sh / sync_to_wsl.sh / export_results.sh / igv_snapshots.sh
 docs/example_output/            실제 실행 결과 (리포트, 변이 표, MultiQC, 최종 VCF)
 docs/igv/                       IGV 스크린샷
+docs/학습가이드.md               배경·설계 이유·실행 순서·결과 해석·자기 점검 문답
 ```
 
 ## 만들면서 겪은 문제
