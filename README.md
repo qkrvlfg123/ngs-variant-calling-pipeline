@@ -222,9 +222,12 @@ scripts/                        setup_wsl.sh / sync_to_wsl.sh / export_results.s
 docs/example_output/            실제 실행 결과 (리포트, 변이 표, MultiQC, 최종 VCF)
 docs/igv/                       IGV 스크린샷
 docs/학습가이드.md               배경·설계 이유·실행 순서·결과 해석·자기 점검 문답
+docs/트러블슈팅.md               막혔던 지점과 조치(도구·환경 5건, 분석 판단 5건)
 ```
 
 ## 만들면서 겪은 문제
+
+확인 방법과 남은 과제까지 적은 문서는 [`docs/트러블슈팅.md`](docs/트러블슈팅.md) 에 있다. 아래는 요약.
 
 | 문제 | 원인 | 해결 |
 |---|---|---|
