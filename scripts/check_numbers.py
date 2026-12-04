@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""문서에 적힌 숫자가 예시 출력 파일과 맞는지 대조.
+
+실행:  python scripts/check_numbers.py      (WSL·도구 설치·데이터 불필요)
+
+파이프라인 전체를 다시 돌리려면 WSL2, conda 환경, 레퍼런스와 GIAB 원본이 필요하다.
+이 스크립트는 저장소에 들어 있는 `docs/example_output/` 만으로 돌아가므로, 환경을
+갖추지 않은 사람도 문서 숫자가 결과와 어긋났는지 바로 확인할 수 있다.
+표준 라이브러리만 쓴다.
+
+검사 묶음
+1. 내부 재계산   precision·recall·F1 을 TP·FP·FN 에서 다시 계산, ALL 행 = SNP + INDEL,
+                 불일치 목록의 FN·FP 줄 수 = 벤치마크의 FN·FP, 변이 수 = impact 별 합,
+                 매핑률·properly paired·중복률을 flagstat 원수치에서 다시 계산,
+                 패널 BED 의 유전자 영역 크기와 합 = mosdepth 의 영역 길이
+2. 파일 간 교차   자동 생성 보고서(HG001.report.md)의 표가 TSV 와 같은지
+                 (벤치마크, 변이 수, PGx 자리, 눈여겨볼 변이, 영역 크기)
+3. 문서 대조     README 의 핵심 결과와 요약 표 숫자
+
+종료 코드 0 이면 전부 일치, 1 이면 어긋난 항목을 출력한다.
+"""
+from pathlib import Path
+import csv
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "example_output"
+
+bad = []
+checks = 0
+
+
+def ok(cond, msg):
+    global checks
+    checks += 1
+    if not cond:
+        bad.append(msg)
+
+
+def num(text):
+    s = str(text)
+    try:
+        return float(s)
+    except ValueError:
+        return float(re.sub(r"[^0-9.\-]", "", s.replace(",", "")))
+
+
+def near(a, b, tol):
+    return abs(num(a) - num(b)) <= tol
+
+
+def tsv(name):
+    with open(OUT / name, encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    report = (OUT / "HG001.report.md").read_text(encoding="utf-8")
+    flagstat = (OUT / "HG001.flagstat.txt").read_text(encoding="utf-8")
+
+    bench = {r["type"]: r for r in tsv("HG001.benchmark.tsv")}
+    disc = tsv("HG001.discordant.tsv")
+    variants = tsv("HG001.variants.tsv")
+    pgx = tsv("HG001.pgx_sites.tsv")
+    depth = {r["chrom"]: r for r in tsv("HG001.mosdepth.summary.txt")}
+
+    # ── 1. 내부 재계산 ───────────────────────────────────────────────
+    for kind, row in bench.items():
+        tp, fp, fn = int(row["TP"]), int(row["FP"]), int(row["FN"])
+        prec = tp / (tp + fp) if tp + fp else 1.0
+        rec = tp / (tp + fn) if tp + fn else 1.0
+        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+        ok(near(row["precision"], prec, 0.0002), f"{kind}: precision {row['precision']} != {tp}/{tp + fp}")
+        ok(near(row["recall"], rec, 0.0002), f"{kind}: recall {row['recall']} != {tp}/{tp + fn}")
+        ok(near(row["F1"], f1, 0.0002), f"{kind}: F1 {row['F1']} != 재계산 {f1:.4f}")
+
+    # 벤치마크 TSV 에는 SNP·INDEL 과 그 합인 ALL 행이 함께 있다. 합을 낼 때는 ALL 을 뺀다.
+    parts = {k: v for k, v in bench.items() if k != "ALL"}
+    n_fn = sum(1 for r in disc if r["class"] == "FN")
+    n_fp = sum(1 for r in disc if r["class"] == "FP")
+    total_fn = sum(int(r["FN"]) for r in parts.values())
+    total_fp = sum(int(r["FP"]) for r in parts.values())
+    total_tp = sum(int(r["TP"]) for r in parts.values())
+    if "ALL" in bench:
+        a = bench["ALL"]
+        ok((int(a["TP"]), int(a["FP"]), int(a["FN"])) == (total_tp, total_fp, total_fn),
+           f"벤치마크 ALL 행 {a['TP']}·{a['FP']}·{a['FN']} != SNP + INDEL 합 "
+           f"{total_tp}·{total_fp}·{total_fn}")
+    ok(n_fn == total_fn, f"불일치 목록의 FN {n_fn}줄 != 벤치마크 FN 합 {total_fn}")
+    ok(n_fp == total_fp, f"불일치 목록의 FP {n_fp}줄 != 벤치마크 FP 합 {total_fp}")
+    ok(all(r["class"] in ("FN", "FP", "GT") for r in disc),
+       "불일치 목록에 FN·FP·GT 가 아닌 class 가 있다")
+
+    impacts = {}
+    for r in variants:
+        impacts[r["impact"]] = impacts.get(r["impact"], 0) + 1
+    ok(sum(impacts.values()) == len(variants), "변이 목록 집계가 어긋난다")
+    for r in variants:
+        ok(0.0 <= num(r["VAF"]) <= 1.0, f"{r['chrom']}:{r['pos']}: VAF {r['VAF']} 가 0~1 밖이다")
+        ok(num(r["depth"]) > 0, f"{r['chrom']}:{r['pos']}: depth 가 0 이하다")
+        ok(r["zygosity"] in ("het", "hom"), f"{r['chrom']}:{r['pos']}: 접합성 표기 {r['zygosity']}")
+
+    def fs(pattern):
+        m = re.search(pattern, flagstat, re.M)       # flagstat 은 여러 줄이므로 MULTILINE
+        ok(m is not None, f"flagstat 에서 '{pattern}' 줄을 찾지 못했다")
+        return m.groups() if m else ("0", "0")
+
+    total_primary = int(fs(r"^(\d+) \+ \d+ primary$")[0])
+    mapped = fs(r"^(\d+) \+ \d+ mapped \(([\d.]+)%")
+    paired = fs(r"^(\d+) \+ \d+ properly paired \(([\d.]+)%")
+    dups = int(fs(r"^(\d+) \+ \d+ duplicates$")[0])
+    in_total = int(fs(r"^(\d+) \+ \d+ in total")[0])
+    ok(near(mapped[1], int(mapped[0]) / in_total * 100, 0.02),
+       f"매핑률 {mapped[1]}% != {mapped[0]}/{in_total}")
+    ok(near(paired[1], int(paired[0]) / total_primary * 100, 0.02),
+       f"properly paired {paired[1]}% != {paired[0]}/{total_primary}")
+    dup_rate = dups / total_primary * 100
+    ok(0 <= dup_rate < 1, f"중복률 {dup_rate:.2f}% 가 예상 범위를 벗어난다")
+
+    bed = [line.split("\t") for line in
+           (OUT / "panel.bed").read_text(encoding="utf-8").strip().splitlines()]
+    sizes = {c[3].strip(): int(c[2]) - int(c[1]) for c in bed}
+    ok(sum(sizes.values()) == int(depth["chr10_region"]["length"]),
+       f"패널 영역 합 {sum(sizes.values())} != mosdepth 영역 길이 {depth['chr10_region']['length']}")
+    ok(depth["chr10_region"]["mean"] == depth["total_region"]["mean"],
+       "mosdepth 의 영역 평균 depth 가 total_region 과 다르다")
+
+    # ── 2. 파일 간 교차 (자동 생성 보고서 ↔ TSV) ────────────────────
+    rep_bench = re.findall(r"^\| (SNP|INDEL|ALL) \| (\d+) \| (\d+) \| (\d+) \| ([\d.]+) \| "
+                           r"([\d.]+) \| ([\d.]+) \| ([\d.]+) \|", report, re.M)
+    ok(len(rep_bench) == 3, f"보고서의 정확도 표에서 3줄을 찾지 못했다 ({len(rep_bench)}줄)")
+    rep_by_type = {r[0]: r for r in rep_bench}
+    for kind in ("SNP", "INDEL"):
+        r, b = rep_by_type.get(kind), bench[kind]
+        ok(r is not None, f"보고서에 {kind} 줄이 없다")
+        if r is None:
+            continue
+        ok((int(r[1]), int(r[2]), int(r[3])) == (int(b["TP"]), int(b["FP"]), int(b["FN"])),
+           f"보고서 {kind}: TP·FP·FN 이 TSV 와 다르다")
+        ok(near(r[4], b["precision"], 0.0002) and near(r[5], b["recall"], 0.0002)
+           and near(r[6], b["F1"], 0.0002) and near(r[7], b["genotype_concordance"], 0.0002),
+           f"보고서 {kind}: precision·recall·F1·genotype 일치율이 TSV 와 다르다")
+    if "ALL" in rep_by_type:
+        a = rep_by_type["ALL"]
+        ok(int(a[1]) == total_tp and int(a[2]) == total_fp and int(a[3]) == total_fn,
+           "보고서 ALL 행이 SNP + INDEL 합과 다르다")
+
+    rep_counts = re.search(r"검출 (\d+)개 → hard filter 통과\(PASS\) (\d+)개, 탈락 (\d+)개", report)
+    ok(rep_counts is not None, "보고서에서 변이 수 문장을 찾지 못했다")
+    if rep_counts:
+        called, passed, dropped = (int(x) for x in rep_counts.groups())
+        ok(passed == len(variants), f"보고서 PASS {passed}개 != 변이 목록 {len(variants)}줄")
+        ok(called - passed == dropped, f"검출 {called} - 통과 {passed} != 탈락 {dropped}")
+    rep_impact = re.search(r"LOW (\d+), MODERATE (\d+), MODIFIER (\d+)", report)
+    ok(rep_impact is not None, "보고서에서 impact 별 집계를 찾지 못했다")
+    if rep_impact:
+        low, mod, modifier = (int(x) for x in rep_impact.groups())
+        ok((low, mod, modifier) == (impacts.get("LOW", 0), impacts.get("MODERATE", 0),
+                                    impacts.get("MODIFIER", 0)),
+           f"보고서 impact 집계 {low}·{mod}·{modifier} != 변이 목록 재집계 "
+           f"{impacts.get('LOW', 0)}·{impacts.get('MODERATE', 0)}·{impacts.get('MODIFIER', 0)}")
+        ok(low + mod + modifier == len(variants), "보고서 impact 합이 PASS 변이 수와 다르다")
+
+    rep_pgx = re.findall(r"^\| (CYP2C19|CYP2C9) \| (\*\d+) \| (rs\d+) \| (chr10:\d+) \| "
+                         r"([ACGT]>[ACGT]) \| [^|]+ \| (\d+) \| ([^|]+) \| ([^|]+) \|", report, re.M)
+    ok(len(rep_pgx) == len(pgx), f"보고서 PGx 표 {len(rep_pgx)}줄 != TSV {len(pgx)}줄")
+    pgx_by_rs = {r["rsID"]: r for r in pgx}
+    for gene, star, rs, posn, change, dep, result, truth in rep_pgx:
+        src = pgx_by_rs.get(rs)
+        ok(src is not None, f"보고서 PGx 의 {rs} 가 TSV 에 없다")
+        if src is None:
+            continue
+        ok((gene, star, posn, change) == (src["gene"], src["star_allele"], src["position"],
+                                          src["change"]),
+           f"PGx {rs}: 유전자·대립유전자·위치·변화가 TSV 와 다르다")
+        ok(int(dep) == int(src["depth"]), f"PGx {rs}: depth {dep} != {src['depth']}")
+        ok(result.strip() == src["result"].strip() and truth.strip() == src["GIAB_truth"].strip(),
+           f"PGx {rs}: 결과·GIAB truth 가 TSV 와 다르다")
+        ok(src["result"].split()[0] == src["GIAB_truth"].split()[0],
+           f"PGx {rs}: 결과 genotype {src['result']} 과 GIAB truth {src['GIAB_truth']} 가 다르다")
+
+    # 보고서 '눈여겨볼 변이' 표의 각 줄이 변이 목록에 같은 값으로 있는지
+    by_key = {(r["chrom"], r["pos"], r["ref"], r["alt"]): r for r in variants}
+    rep_notable = re.findall(r"^\| (RET|BMPR1A|PTEN|CYP2C19|CYP2C9) \| chr10:(\d+) ([ACGT]+)>([ACGT]+) \| "
+                             r"([^|]+) \| ([^|]+) \| ([^|]+) \| (het|hom) \| ([\d.]+) \| (rs\d+|\.) \|",
+                             report, re.M)
+    ok(len(rep_notable) >= 8,
+       f"보고서 '눈여겨볼 변이' 표에서 8줄 이상을 찾지 못했다 ({len(rep_notable)}줄)")
+    for gene, pos, ref, alt, hgvs_c, _hgvs_p, effect, zyg, vaf, rs in rep_notable:
+        src = by_key.get(("chr10", pos, ref, alt))
+        ok(src is not None, f"보고서 변이 chr10:{pos} {ref}>{alt} 가 변이 목록에 없다")
+        if src is None:
+            continue
+        ok(src["gene"] == gene, f"chr10:{pos}: 유전자 {gene} != {src['gene']}")
+        ok(src["zygosity"] == zyg, f"chr10:{pos}: 접합성 {zyg} != {src['zygosity']}")
+        ok(near(vaf, src["VAF"], 0.006), f"chr10:{pos}: VAF {vaf} != {src['VAF']}")
+        ok(src["effect"] == effect.strip(), f"chr10:{pos}: 영향 {effect.strip()} != {src['effect']}")
+        ok(src["HGVS_c"] == hgvs_c.strip(), f"chr10:{pos}: HGVS c. 가 변이 목록과 다르다")
+        ok(src["rsID"] == rs, f"chr10:{pos}: rsID {rs} != {src['rsID']}")
+
+    rep_cov = re.findall(r"^\| (RET|BMPR1A|PTEN|CYP2C19|CYP2C9) \| ([\d,]+) \|", report, re.M)
+    ok(len(rep_cov) == len(sizes), f"보고서 coverage 표 {len(rep_cov)}줄 != 패널 유전자 {len(sizes)}개")
+    for gene, size in rep_cov:
+        ok(near(size, sizes.get(gene, -1), 0.001),
+           f"coverage 표 {gene}: 영역 크기 {size} != BED 재계산 {sizes.get(gene)}")
+    every_report = re.findall(r"타깃 평균 depth ([\d.]+)x", report)
+    ok(len(every_report) == 1, "보고서에서 타깃 평균 depth 문장을 찾지 못했다")
+    for v in every_report:
+        ok(near(v, depth["chr10_region"]["mean"], 0.005),
+           f"보고서 평균 depth {v} != mosdepth {depth['chr10_region']['mean']}")
+
+    # ── 3. 문서 대조 ────────────────────────────────────────────────
+    def every(pattern, wants, tol, label):
+        hits = re.findall(pattern, readme)
+        ok(bool(hits), f"README 에서 {label} 문장을 찾지 못했다")
+        for hit in hits:
+            got = hit if isinstance(hit, tuple) else (hit,)
+            for g, w in zip(got, wants):
+                if w is None:
+                    continue
+                ok(near(g, w, tol), f"README {label}: {g} != 결과 {w}")
+
+    snp, indel = bench["SNP"], bench["INDEL"]
+    every(r"SNP precision ([\d.]+) / recall ([\d.]+), Indel precision ([\d.]+) / recall ([\d.]+)",
+          [snp["precision"], snp["recall"], indel["precision"], indel["recall"]], 0.0006,
+          "핵심 결과의 정확도")
+    # 표 칸("| 타깃 평균 depth | 58.6x |")과 본문 문장 양쪽을 모두 본다. 한쪽만 보면 다른 쪽이
+    # 어긋나도 지나간다(역방향 시험 N20 에서 드러난 빈틈).
+    every(r"타깃 평균 depth \|? ?([\d.]+)x", [depth["chr10_region"]["mean"]], 0.05, "타깃 평균 depth")
+    every(r"타깃 평균 ([\d.]+)x", [depth["chr10_region"]["mean"]], 0.05, "타깃 평균 depth(본문)")
+    every(r"검출 변이 \| (\d+)개 → hard filter 통과 (\d+)개",
+          [None, len(variants)], 0.001, "변이 수")
+    every(r"precision ([\d.]+) / recall ([\d.]+) \(TP (\d+), FP (\d+), FN (\d+)\)",
+          [None, None, None, None, None], 0.001, "정확도 표 형식")
+    for kind, row in (("SNP", snp), ("Indel", indel)):
+        every(rf"\*\*{kind} 정확도\*\*[^|]*\| precision ([\d.]+) / recall ([\d.]+) "
+              rf"\(TP (\d+), FP (\d+), FN (\d+)\)",
+              [row["precision"], row["recall"], row["TP"], row["FP"], row["FN"]], 0.0006,
+              f"{kind} 정확도 표")
+    every(r"genotype 일치율 \| 100% \(일치한 (\d+)개", [total_tp], 0.001, "genotype 일치 변이 수")
+    every(r"놓친 변이\(FN\)는 SNP (\d+)개", [snp["FN"]], 0.001, "놓친 변이 수")
+    every(r"매핑률 ([\d.]+)%", [num(mapped[1])], 0.05, "매핑률")
+    every(r"properly paired ([\d.]+)%", [num(paired[1])], 0.05, "properly paired")
+    every(r"중복률 ([\d.]+)%", [dup_rate], 0.006, "중복률")
+
+    if bad:
+        print(f"어긋난 항목 {len(bad)}건 (검사 {checks}개)")
+        for b in bad:
+            print("  -", b)
+        return 1
+    print(f"검사 {checks}개 전부 일치 (내부 재계산, 자동 생성 보고서 ↔ TSV, README 대조)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
