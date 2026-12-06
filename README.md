@@ -174,6 +174,8 @@ bash /mnt/c/Users/<사용자>/ngs-variant-calling-pipeline/scripts/export_result
 
 위양성은 0개였고, 놓친 변이(FN)는 SNP 5개. 5개 모두 **검출은 됐지만 hard filter에서 탈락**한 경우였다.
 
+MQ · QD · ALT/REF read 열은 hard filter **전**의 VCF 에서 읽은 값이다. 그 파일은 `results/` 아래라 저장소에 없으므로(용량 때문에 제외) 이 세 열은 저장소만으로 다시 확인할 수 없다. 위치 · 염기 · 유전자는 `HG001.discordant.tsv` 와 대조한다.
+
 | 위치 | 유전자 | 탈락 사유 | QD | ALT/REF read |
 |---|---|---|---|---|
 | chr10:94813990 C>T | CYP2C19 | MQ 33.6 < 40 | 14.6 | 27 / 24 |

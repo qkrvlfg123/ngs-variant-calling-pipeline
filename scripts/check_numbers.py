@@ -231,6 +231,33 @@ def main():
     # 어긋나도 지나간다(역방향 시험 N20 에서 드러난 빈틈).
     every(r"타깃 평균 depth \|? ?([\d.]+)x", [depth["chr10_region"]["mean"]], 0.05, "타깃 평균 depth")
     every(r"타깃 평균 ([\d.]+)x", [depth["chr10_region"]["mean"]], 0.05, "타깃 평균 depth(본문)")
+    # "놓친 변이 5개의 원인" 표. 위치·유전자는 불일치 목록으로 확인할 수 있다.
+    # MQ·QD·ALT/REF 열은 hard filter 전의 VCF 에서 온 값이고 그 파일은 results/ 아래라
+    # 저장소에 없다 — 재계산으로 확인할 수 없으므로 대조하지 않는다(README 에 적어 뒀다).
+    panel = []
+    for ln in (OUT / "panel.bed").read_text(encoding="utf-8").splitlines():
+        f = ln.split("	")
+        if len(f) >= 4:
+            panel.append((f[0], int(f[1]), int(f[2]), f[3].strip()))
+    fn_pos = sorted(r["pos"] for r in disc if r["class"] == "FN")
+    fn_rows = re.findall(r"\| chr(\d+):(\d+) ([ACGT])>([ACGT]) \| ([A-Z0-9]+) \|", readme)
+    ok(len(fn_rows) == len(fn_pos),
+       f"놓친 변이 표의 줄 수 {len(fn_rows)} != 불일치 목록의 FN {len(fn_pos)}개")
+    by_pos = {r["pos"]: r for r in disc if r["class"] == "FN"}
+    for chrom, pos, ref, alt, gene in fn_rows:
+        ok(pos in by_pos, f"놓친 변이 표의 {pos} 가 불일치 목록에 FN 으로 없다")
+        if pos in by_pos:
+            d = by_pos[pos]
+            ok(d["chrom"] == f"chr{chrom}", f"{pos}: 염색체 chr{chrom} != {d['chrom']}")
+            ok(d["ref"] == ref and d["alt"] == alt,
+               f"{pos}: 염기 {ref}>{alt} != {d['ref']}>{d['alt']}")
+            # 탈락 변이는 variants.tsv 에 없다. panel.bed 의 구간으로 유전자를 정한다.
+            hit = [g for c, a, b, g in panel
+                   if c == f"chr{chrom}" and a <= int(pos) <= b]
+            ok(len(hit) == 1, f"{pos}: 패널에서 유전자 구간을 하나로 특정하지 못했다 {hit}")
+            if len(hit) == 1:
+                ok(hit[0] == gene, f"{pos}: 유전자 {gene} != 패널의 {hit[0]}")
+
     every(r"검출 변이 \| (\d+)개 → hard filter 통과 (\d+)개",
           [None, len(variants)], 0.001, "변이 수")
     every(r"precision ([\d.]+) / recall ([\d.]+) \(TP (\d+), FP (\d+), FN (\d+)\)",
