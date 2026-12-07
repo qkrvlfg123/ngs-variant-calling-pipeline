@@ -54,7 +54,7 @@
 | V4 | PGx 자리의 genotype 이 정답과 같음 | 다섯 자리를 GIAB truth 와 자동 대조 | 일치. CYP2C19 `*2` het, CYP2C9 `*2` het |
 | V5 | 눈으로도 확인 | IGV 스크린샷 4장(탈락 변이·PGx 변이) | `docs/igv/` |
 | V6 | 문서 수치가 출력물과 일치 | `scripts/check_numbers.py` (2,154개 항목) | CI 에서 매 커밋 실행 |
-| V7 | 그 대조가 실제로 어긋남을 잡아냄 | `scripts/numbers_selftest.py` (25가지) | 23가지 탐지, 2가지는 근거를 스크립트에 기록 |
+| V7 | 그 대조가 실제로 어긋남을 잡아냄 | `scripts/numbers_selftest.py` (28가지) | 26가지 탐지, 2가지는 근거를 스크립트에 기록 |
 | V8 | 같은 입력에 같은 결과 | `scripts/repro_rerun.sh` 로 파이프라인 전체 2회 실행 | 표·리포트 7개 바이트 일치, VCF 4개·BAM read 본문 일치, **커밋된 예시 출력과도 일치.** [`docs/repro_report.md`](docs/repro_report.md) |
 
 ## 6. 범위 밖
