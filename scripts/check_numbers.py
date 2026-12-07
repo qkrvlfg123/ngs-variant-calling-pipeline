@@ -273,6 +273,32 @@ def main():
     every(r"properly paired ([\d.]+)%", [num(paired[1])], 0.05, "properly paired")
     every(r"중복률 ([\d.]+)%", [dup_rate], 0.006, "중복률")
 
+    # ── 4. 시각화 보고서 (docs/시각화보고서.md) ────────────────────
+    # 그림 설명은 수치를 사람이 옮겨 적는 자리다. README 와 같은 값만 쓰기로 했으므로
+    # 결과 파일로 바로 대조하고, 화면이 빠지지 않았는지 장수도 센다.
+    viz = (ROOT / "docs" / "시각화보고서.md").read_text(encoding="utf-8")
+
+    def every_viz(pattern, wants, tol, label):
+        hits = re.findall(pattern, viz)
+        ok(bool(hits), f"시각화보고서에서 {label} 문장을 찾지 못했다")
+        for hit in hits:
+            got = hit if isinstance(hit, tuple) else (hit,)
+            for g, w in zip(got, wants):
+                ok(near(g, w, tol), f"시각화보고서 {label}: {g} != 결과 {w}")
+
+    every_viz(r"평균 (\d+\.\d)x", [depth["chr10_region"]["mean"]], 0.05,
+              "타깃 평균 depth")
+    every_viz(r"SNP precision (\d+\.\d+) / recall (\d+\.\d+), indel (\d+\.\d+) / (\d+\.\d+)",
+              [snp["precision"], snp["recall"], indel["precision"], indel["recall"]], 0.0006,
+              "정확도")
+
+    # 화면에서 다룬 변이 좌표가 실제 결과에 있는 자리인지
+    for pos in ("94781859", "94942290"):
+        ok(pos in viz, f"시각화보고서에 PGx 변이 좌표 {pos} 가 없다")
+    n_png = len(list((ROOT / "docs" / "igv").glob("*.png")))
+    ok(viz.count("![") == n_png,
+       f"보고서가 넣은 화면 {viz.count(chr(33) + chr(91))}장이 저장소의 {n_png}장과 다르다")
+
     if bad:
         print(f"어긋난 항목 {len(bad)}건 (검사 {checks}개)")
         for b in bad:

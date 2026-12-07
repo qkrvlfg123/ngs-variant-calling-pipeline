@@ -160,6 +160,21 @@ def m_multiqc(tmp):
 
 
 # (ID, 바꾼 내용, 적용 함수, 기대)
+def m_viz_depth(tmp):
+    """시각화 보고서의 평균 depth 를 58.6 -> 59.6 으로 바꾼다."""
+    patch(tmp, "docs/시각화보고서.md", "평균 58.6x", "평균 59.6x")
+
+
+def m_viz_recall(tmp):
+    """시각화 보고서의 SNP recall 을 0.990 -> 0.900 으로 바꾼다."""
+    patch(tmp, "docs/시각화보고서.md", "recall 0.990", "recall 0.900")
+
+
+def m_viz_figure_dropped(tmp):
+    """화면 한 장을 보고서에서 뺀다. 장수 대조가 잡아야 한다."""
+    patch(tmp, "docs/시각화보고서.md", "![CYP2C9 star2](igv/CYP2C9_star2_rs1799853.png)", "")
+
+
 CASES = [
     ("N01", "벤치마크의 precision", m_precision, "잡힘"),
     ("N02", "벤치마크 SNP TP(ALL 행과 어긋남)", m_tp, "잡힘"),
@@ -183,6 +198,9 @@ CASES = [
     ("N20", "README 의 타깃 평균 depth", m_readme_depth, "잡힘"),
     ("N21", "README 본문의 놓친 변이 수", m_readme_fn, "잡힘"),
     ("N22", "MultiQC HTML 의 Q30 수치", m_multiqc, "덮이지 않음"),
+    ("N23", "시각화 보고서의 평균 depth", m_viz_depth, "잡힘"),
+    ("N24", "시각화 보고서의 SNP recall", m_viz_recall, "잡힘"),
+    ("N25", "시각화 보고서에서 화면 한 장 삭제", m_viz_figure_dropped, "잡힘"),
 ]
 
 # 기대를 "덮이지 않음" 으로 둔 두 사례의 근거.
@@ -200,7 +218,10 @@ CASES = [
 
 
 def repo_files():
-    r = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--cached", "--others",
+    # core.quotepath=off 가 없으면 git 이 한글 파일 이름을 따옴표로 감싸 돌려주고,
+    # 그 이름은 실제 파일과 맞지 않아 복사에서 조용히 빠진다.
+    r = subprocess.run(["git", "-C", str(ROOT), "-c", "core.quotepath=off",
+                        "ls-files", "--cached", "--others",
                         "--exclude-standard"], capture_output=True, text=True, encoding="utf-8")
     if r.returncode == 0 and r.stdout.strip():
         return [f for f in r.stdout.splitlines() if f.strip()]
