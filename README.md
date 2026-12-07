@@ -33,7 +33,7 @@ MultiQC HTML, 최종 VCF).
 
 ```bash
 python scripts/check_numbers.py       # README·요약 리포트의 숫자 ↔ 예시 출력 대조 (2,154개 항목)
-python scripts/numbers_selftest.py    # 위 대조의 역방향 시험 (22가지)
+python scripts/numbers_selftest.py    # 위 대조의 역방향 시험 (25가지)
 ```
 
 `check_numbers.py` 가 보는 것 — precision·recall·F1 을 TP·FP·FN 에서 다시 계산, 벤치마크 ALL 행 = SNP + INDEL,
@@ -42,8 +42,8 @@ python scripts/numbers_selftest.py    # 위 대조의 역방향 시험 (22가지
 자동 생성 리포트의 다섯 표(정확도·변이 수·PGx 자리·눈여겨볼 변이·coverage)가 TSV 와 같은지, PGx 다섯 자리의 결과 genotype 과
 GIAB truth 가 같은지, 그리고 README 의 핵심 결과·요약 표 숫자.
 
-`numbers_selftest.py` 는 파일을 임시 폴더로 복사해 22가지로 일부러 어긋나게 바꾸고(결과 TSV 한 칸, 불일치 목록 한 줄,
-BED 좌표, flagstat 원수치, 리포트 표, README 수치) 위 대조가 보고하는지 본다. 20가지가 보고된다.
+`numbers_selftest.py` 는 파일을 임시 폴더로 복사해 25가지로 일부러 어긋나게 바꾸고(결과 TSV 한 칸, 불일치 목록 한 줄,
+BED 좌표, flagstat 원수치, 리포트 표, README 수치, 시각화 보고서 수치·화면 장수) 위 대조가 보고하는지 본다. 23가지가 보고된다.
 남은 2가지는 근거를 스크립트에 적어 뒀다 — 유전자별 ≥20x 비율은 mosdepth thresholds 출력이 저장소에 없어 대조할 상대가 없고,
 MultiQC HTML 의 Q30 수치는 기계가 읽을 형태가 아니다. README 의 "≥20x 비율 99.7~100%" 문장이 그 범위에 해당한다.
 
