@@ -24,7 +24,7 @@ FASTQ에서 시작해 **QC → 정렬 → 변이검출 → 필터링 → 주석 
 ([요약 리포트](docs/example_output/HG001.report.md), [변이 표](docs/example_output/HG001.variants.tsv),
 MultiQC HTML, 최종 VCF).
 
-**IGV 화면 4장이 각각 무엇을 보이고 왜 그 설정으로 찍었는지는 [`docs/시각화보고서.md`](docs/시각화보고서.md) ([PDF](docs/시각화보고서.pdf), 7쪽)에 정리.** 배치 모드 설정(보는 범위 ±40 bp, `sort base`, `colorBy NONE`, 트랙 구성)마다 이유를 적었고, 화면이 가른 판단과 화면으로 판정하지 않기로 한 자리를 함께 둠. 이 문서의 수치가 결과 파일과 어긋나지 않는지는 `scripts/check_numbers.py` 가 대조하고, 그 대조가 실제로 잡는지는 `scripts/numbers_selftest.py` 의 사례 N23~N25 로 확인.
+**IGV 화면 4장이 각각 무엇을 보이고 왜 그 설정으로 찍었는지는 [`docs/시각화보고서.md`](docs/시각화보고서.md) ([PDF](docs/시각화보고서.pdf), 7쪽)에 정리.** 배치 모드 설정(보는 범위 ±40 bp, `sort base`, `colorBy NONE`, 트랙 구성)마다 이유를 적었고, 화면이 가른 판단과 화면으로 판정하지 않기로 한 자리를 함께 둔다. 이 문서의 수치가 결과 파일과 어긋나지 않는지는 `scripts/check_numbers.py` 가 대조하고, 그 대조가 실제로 잡는지는 `scripts/numbers_selftest.py` 의 사례 N23~N25 로 확인.
 
 ## 환경 없이 할 수 있는 검증
 
@@ -169,7 +169,7 @@ bash /mnt/c/Users/<사용자>/ngs-variant-calling-pipeline/scripts/export_result
 
 - Q30 염기 비율 90.3% → 트리밍 후 92.4%, 매핑률 100%, properly paired 99.8%, 중복률 0.09%
 - 타깃 평균 58.6x, 모든 유전자에서 ≥20x 비율 99.7% 이상 → germline het 변이 검출에 충분한 depth
-- 중복률이 매우 낮은 것은 PCR-free WGS 라이브러리를 서브샘플링했기 때문.
+- 중복률이 매우 낮은 것은 PCR-free WGS 라이브러리를 서브샘플링했기 때문이다.
   hybrid capture 패널이라면 보통 훨씬 높게 나온다.
 
 ### 2. 정확도 — 놓친 변이 5개의 원인
@@ -192,7 +192,7 @@ MQ · QD · ALT/REF read 열은 hard filter **전**의 VCF 에서 읽은 값이�
 - 즉 `MQ < 40` 기준은 유사 유전자로 인한 위양성을 막아 주는 대신, 상동성이 높은 유전자에서는 진짜 변이를 버릴 수 있다.
   **필터 기준은 민감도와 정밀도의 맞교환**이고, PGx 유전자처럼 상동 영역이 많은 타깃은 영역별 기준이나
   수동 검토(IGV)가 필요하다는 것을 직접 확인했다.
-- 이 5개에 맞춰 기준을 고치지는 않았다. 평가 데이터에 맞춰 튜닝하면 정확도 수치의 의미가 없어지기 때문.
+- 이 5개에 맞춰 기준을 고치지는 않았다. 평가 데이터에 맞춰 튜닝하면 정확도 수치의 의미가 없어지기 때문이다.
 
 ### 3. 약물유전체(PGx) — HG001의 CYP2C19 / CYP2C9
 
