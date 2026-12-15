@@ -212,9 +212,9 @@ def main():
             "- 원본 데이터 확보(레퍼런스·GTF·ClinVar·GIAB truth 다운로드, 300x BAM 원격 슬라이싱)는 "
             "외부 서버에 의존하는 단계라 비교 대상이 아님. 두 실행은 같은 `resources/` 를 하드링크로 "
             "공유함.",
-            "- MultiQC HTML 은 생성 시각과 임시 경로가 본문에 들어가 비교하지 않음.",
-            "- IGV 스크린샷은 수동 확인 결과물이라 비교 대상이 아님.",
-            "- 도구 버전이 바뀌면 결과가 달라질 수 있음. 버전은 "
+            "- MultiQC HTML 은 생성 시각과 임시 경로가 본문에 들어가 비교하지 않는다.",
+            "- IGV 스크린샷은 수동 확인 결과물이라 비교 대상이 아니다.",
+            "- 도구 버전이 바뀌면 결과가 달라질 수 있다. 버전은 "
             "`workflow/envs/environment.lock.yaml` 에 고정.",
             "", ]
         out.write_text("\n".join(lines), encoding="utf-8")
