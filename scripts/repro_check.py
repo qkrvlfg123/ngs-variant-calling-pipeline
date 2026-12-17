@@ -1,4 +1,4 @@
-"""재실행 일치 확인 - 같은 입력으로 파이프라인을 두 번 돌려 같은 결과가 나오는지 본다.
+"""재실행 일치 확인 - 같은 입력으로 파이프라인을 두 번 돌려 같은 결과가 나오는지 봅니다.
 
 실행
     python scripts/repro_check.py                         # 데이터 없이 되는 범위 (표준 라이브러리)
@@ -6,19 +6,19 @@
     python scripts/repro_check.py --example DIR           # 결과 트리를 docs/example_output 과 대조
     python scripts/repro_check.py --pair A B --example A --write-report
 
-두 번 돌리는 방법은 scripts/repro_rerun.sh 가 WSL 안에서 처리한다. 이 스크립트는 비교만 한다.
+두 번 돌리는 방법은 scripts/repro_rerun.sh 가 WSL 안에서 처리합니다. 이 스크립트는 비교만 합니다.
 
 왜 두 번 돌리는지
-    seed 를 박는 것이 목적이 아니라 "같은 입력에 같은 결과"가 목적이다. 정렬·중복표시·변이검출은
+    seed 를 박는 것이 목적이 아니라 "같은 입력에 같은 결과"가 목적입니다. 정렬·중복표시·변이검출은
     모두 멀티스레드로 돌고, 스레드 간 처리 순서나 임시 폴더 경로가 결과에 섞이면 재실행에서
-    변이 목록이 흔들린다. 그래서 두 번째 실행은 조건을 바꾼다 - 작업 폴더 경로와
-    PYTHONHASHSEED 를 다르게 둔다.
+    변이 목록이 흔들립니다. 그래서 두 번째 실행은 조건을 바꿉니다 - 작업 폴더 경로와
+    PYTHONHASHSEED 를 다르게 둡니다.
 
 비교 방법
-    표·리포트(TSV, Markdown, flagstat, mosdepth summary)는 바이트 단위로 비교한다.
-    VCF 은 헤더(##)를 뺀 본문을 비교한다. 헤더에는 실행 시각과 명령줄 경로가 들어가므로
-    바이트가 달라지는 것이 정상이고, 그것이 결과가 달라진 것은 아니다.
-    BAM 은 samtools 가 있을 때만 read 본문(헤더 제외)의 해시를 비교한다.
+    표·리포트(TSV, Markdown, flagstat, mosdepth summary)는 바이트 단위로 비교합니다.
+    VCF 은 헤더(##)를 뺀 본문을 비교합니다. 헤더에는 실행 시각과 명령줄 경로가 들어가므로
+    바이트가 달라지는 것이 정상이고, 그것이 결과가 달라진 것은 아닙니다.
+    BAM 은 samtools 가 있을 때만 read 본문(헤더 제외)의 해시를 비교합니다.
 """
 import argparse
 import gzip
@@ -55,7 +55,7 @@ def norm_bytes(path):
 
 
 def vcf_body_hash(path):
-    """VCF 의 ## 헤더를 뺀 본문 해시. 헤더에는 실행 시각과 명령줄 경로가 들어간다."""
+    """VCF 의 ## 헤더를 뺀 본문 해시. 헤더에는 실행 시각과 명령줄 경로가 들어갑니다."""
     h = hashlib.sha256()
     with gzip.open(path, "rb") as fh:
         for line in fh:
@@ -127,7 +127,7 @@ def without_data(bad, report):
         if outs[0] != outs[1]:
             bad.append(f"{script} 의 판정이나 출력이 조건에 따라 달라짐")
         elif outs[0][0] != 0:
-            # 두 실행이 서로 같아도 검사 자체가 실패(0 아님)했다면 통과로 적으면 안 된다.
+            # 두 실행이 서로 같아도 검사 자체가 실패(0 아님)했다면 통과로 적으면 안 됩니다.
             bad.append(f"{script} 가 두 조건에서 똑같이 실패함(종료 코드 {outs[0][0]}) "
                        "- 문서 수치와 커밋된 결과가 어긋난 상태다")
         else:
@@ -142,7 +142,7 @@ def main():
     ap.add_argument("--example", metavar="DIR", help="docs/example_output 과 대조할 results 폴더")
     ap.add_argument("--write-report", action="store_true")
     ap.add_argument("--selftest", action="store_true",
-                    help="이 검사 자체의 역방향 시험 - 일부러 고장 내고 미달이 뜨는지 본다")
+                    help="이 검사 자체의 역방향 시험 - 일부러 고장 내고 미달이 뜨는지 봅니다")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
@@ -212,9 +212,9 @@ def main():
             "- 원본 데이터 확보(레퍼런스·GTF·ClinVar·GIAB truth 다운로드, 300x BAM 원격 슬라이싱)는 "
             "외부 서버에 의존하는 단계라 비교 대상이 아님. 두 실행은 같은 `resources/` 를 하드링크로 "
             "공유함.",
-            "- MultiQC HTML 은 생성 시각과 임시 경로가 본문에 들어가 비교하지 않는다.",
-            "- IGV 스크린샷은 수동 확인 결과물이라 비교 대상이 아니다.",
-            "- 도구 버전이 바뀌면 결과가 달라질 수 있다. 버전은 "
+            "- MultiQC HTML 은 생성 시각과 임시 경로가 본문에 들어가 비교하지 않습니다.",
+            "- IGV 스크린샷은 수동 확인 결과물이라 비교 대상이 아닙니다.",
+            "- 도구 버전이 바뀌면 결과가 달라질 수 있습니다. 버전은 "
             "`workflow/envs/environment.lock.yaml` 에 고정.",
             "", ]
         out.write_text("\n".join(lines), encoding="utf-8")
@@ -231,11 +231,11 @@ SELFTEST_SELF = "scripts/repro_check.py"     # 이 파일의 저장소 안 경�
 
 
 def _selftest_copy(dst):
-    """git 이 추적하는 파일만 복사한다. 데이터·가상환경·.git 은 빠진다."""
+    """git 이 추적하는 파일만 복사합니다. 데이터·가상환경·.git 은 빠집니다."""
     out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"],
                          capture_output=True, text=True, encoding="utf-8")
     if out.returncode != 0:
-        raise RuntimeError("git ls-files 실패 - 저장소 안에서 실행해야 한다")
+        raise RuntimeError("git ls-files 실패 - 저장소 안에서 실행해야 합니다")
     for rel in [r for r in out.stdout.split(chr(0)) if r]:
         src, tgt = ROOT / rel, dst / rel
         if not src.is_file():
@@ -245,17 +245,17 @@ def _selftest_copy(dst):
 
 
 def selftest():
-    """일부러 고장 내고 이 검사가 미달을 내는지 본다.
+    """일부러 고장 내고 이 검사가 미달을 내는지 봅니다.
 
     왜 필요한지
         재실행 일치 확인이 "통과" 라고 적는 것만 봐서는 그 판정이 실제로 작동하는지
-        알 수 없다. 2026-12-06 에 대조 도구가 두 번 똑같이 실패해도 "종료 코드 1 과
-        출력 일치" 가 통과 항목으로 적히고 전체 판정이 통과(0)로 끝나는 구멍이 있었다.
-        실패를 두 번 똑같이 재현했다는 이유로 통과가 되는 셈이었다.
+        알 수 없습니다. 2026-12-06 에 대조 도구가 두 번 똑같이 실패해도 "종료 코드 1 과
+        출력 일치" 가 통과 항목으로 적히고 전체 판정이 통과(0)로 끝나는 구멍이 있었습니다.
+        실패를 두 번 똑같이 재현했다는 이유로 통과가 되는 셈이었습니다.
 
     대조(변조하지 않은 상태가 통과하는지)
-        이 스크립트를 변조 없이 돌리는 것이 곧 대조이고, CI 가 그 실행을 이미 한다.
-        그래서 여기서는 변조한 쪽만 돌린다. 둘을 같이 봐야 "변조를 잡는다" 가 성립한다.
+        이 스크립트를 변조 없이 돌리는 것이 곧 대조이고, CI 가 그 실행을 이미 합니다.
+        그래서 여기서는 변조한 쪽만 돌립니다. 둘을 같이 봐야 "변조를 잡습니다" 가 성립합니다.
     """
     cases = [
         ("S01 대조 도구가 0 이 아닌 코드로 끝남",
@@ -276,11 +276,11 @@ def selftest():
             if not target.is_file():
                 results.append((name, False, f"대조 도구를 찾지 못함: {SELFTEST_CHECKER}"))
                 continue
-            # 대조 도구를 짧은 대체본으로 통째로 바꾼다. 앞에 끼우는 방식은 쓰지 않는다 -
+            # 대조 도구를 짧은 대체본으로 통째로 바꿉니다. 앞에 끼우는 방식은 쓰지 않습니다 -
             # 대상 파일에 from __future__ 가 있으면 "맨 앞에 와야 한다" 는 SyntaxError 가
-            # 나고, 그러면 의도한 분기가 아니라 '종료 코드 0 아님' 분기로 떨어진다
-            # (marswalk/pipeline_selftest.py 20행에서 실제로 그렇게 됐다). 여기서 보는 것은
-            # 대조 도구의 내용이 아니라 종료 코드와 출력이므로 대체본으로 충분하다.
+            # 나고, 그러면 의도한 분기가 아니라 '종료 코드 0 아님' 분기로 떨어집니다
+            # (marswalk/pipeline_selftest.py 20행에서 실제로 그렇게 됐습니다). 여기서 보는 것은
+            # 대조 도구의 내용이 아니라 종료 코드와 출력이므로 대체본으로 충분합니다.
             target.write_text(chr(10).join(inject) + chr(10), encoding="utf-8")
             env = dict(os.environ)
             env["PYTHONHASHSEED"] = "0"
@@ -297,7 +297,7 @@ def selftest():
             shutil.rmtree(d, ignore_errors=True)
 
     print("=== 재실행 일치 검사의 역방향 시험 ===")
-    print("변조한 사본에서 미달(종료 코드 0 아님)이 떠야 통과다.")
+    print("변조한 사본에서 미달(종료 코드 0 아님)이 떠야 통과입니다.")
     print("")
     for name, ok, why in results:
         mark = "잡아냄" if ok else "놓침"

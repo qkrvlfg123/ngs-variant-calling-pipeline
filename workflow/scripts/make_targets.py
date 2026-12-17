@@ -1,9 +1,9 @@
-"""GENCODE GTF에서 패널 유전자의 좌표를 뽑아 타깃 BED 파일을 만든다.
+"""GENCODE GTF에서 패널 유전자의 좌표를 뽑아 타깃 BED 파일을 만듭니다.
 
 필요한 이유:
-  - 임상 패널 검사는 분석 대상 영역을 BED 파일로 정의한다.
+  - 임상 패널 검사는 분석 대상 영역을 BED 파일로 정의합니다.
   - 좌표를 손으로 적으면 오타·빌드(GRCh37/38) 혼동 위험이 있으므로,
-    공식 유전자 주석(GENCODE)에서 유전자 이름으로 자동 추출한다.
+    공식 유전자 주석(GENCODE)에서 유전자 이름으로 자동 추출합니다.
 
 BED 형식: chrom, start(0-based), end, name
 """
@@ -27,7 +27,7 @@ with open(gtf_path) as fh:
         )
         name = attrs.get("gene_name", "").strip('"')
         if name in genes:
-            # GTF는 1-based 닫힌 구간, BED는 0-based 반열린 구간 -> start에서 1을 뺀다
+            # GTF는 1-based 닫힌 구간, BED는 0-based 반열린 구간 -> start에서 1을 뺍니다
             start = max(0, int(f[3]) - 1 - pad)
             end = int(f[4]) + pad
             rows.append((f[0], start, end, name))
