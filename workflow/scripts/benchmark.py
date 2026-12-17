@@ -1,4 +1,4 @@
-"""GIAB truth 대비 변이검출 정확도(precision / recall / F1)를 계산한다.
+"""GIAB truth 대비 변이검출 정확도(precision / recall / F1)를 계산합니다.
 
 입력: bcftools isec 결과 폴더 (truth vs 내 파이프라인 결과)
   0000.vcf : truth에만 있는 변이      -> 놓친 변이 (False Negative)
@@ -11,9 +11,9 @@
   precision(정밀도) = TP / (TP + FP) : 내가 보고한 변이 중 진짜인 비율
   genotype 일치율   : 위치·염기가 맞은 변이 중 접합성(0/1 vs 1/1)까지 맞은 비율
 
-한계: 위치·REF·ALT가 정확히 같은 경우만 일치로 본다(allele 단위 비교).
+한계: 위치·REF·ALT가 정확히 같은 경우만 일치로 봅니다(allele 단위 비교).
       hap.py 같은 haplotype 기반 비교 도구와 달리, 같은 변이를 다르게 표기한
-      복잡한 indel은 불일치로 셀 수 있다 -> 양쪽 모두 bcftools norm으로 표기를 통일해 완화.
+      복잡한 indel은 불일치로 셀 수 있습니다 -> 양쪽 모두 bcftools norm으로 표기를 통일해 완화.
 """
 import os
 
@@ -23,7 +23,7 @@ out_miss = snakemake.output.discordant
 
 
 def read_vcf(path):
-    """VCF 본문을 (chrom, pos, ref, alt, genotype, filter) 목록으로 읽는다."""
+    """VCF 본문을 (chrom, pos, ref, alt, genotype, filter) 목록으로 읽습니다."""
     rows = []
     with open(path) as fh:
         for line in fh:

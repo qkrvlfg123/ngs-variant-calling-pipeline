@@ -1,14 +1,14 @@
-"""최종 VCF를 사람이 읽을 수 있는 표와 요약 리포트(Markdown)로 바꾼다.
+"""최종 VCF를 사람이 읽을 수 있는 표와 요약 리포트(Markdown)로 바꿉니다.
 
 필요한 이유:
-  VCF는 기계용 형식이라 한 줄에 정보가 빽빽하게 들어 있다. 실제 검사실에서도
-  분석자는 VCF를 직접 읽지 않고, 유전자·HGVS 표기·접합성·ClinVar 분류로 정리된 표를 보고 판독한다.
+  VCF는 기계용 형식이라 한 줄에 정보가 빽빽하게 들어 있습니다. 실제 검사실에서도
+  분석자는 VCF를 직접 읽지 않고, 유전자·HGVS 표기·접합성·ClinVar 분류로 정리된 표를 보고 판독합니다.
 
 출력:
   1) variants.tsv : PASS 변이 전체 (유전자, 영향, HGVS, genotype, depth, VAF, ClinVar)
   2) pgx_sites.tsv: 약물유전체 핵심 자리(star allele 정의 변이)의 genotype
-     - 변이가 "없다"는 것도 결과다. 단, depth가 충분할 때만 "정상(ref)"이라고 말할 수 있으므로
-       VCF에 없는 자리는 BAM에서 depth를 직접 확인한다.
+     - 변이가 "없습니다"는 것도 결과입니다. 단, depth가 충분할 때만 "정상(ref)"이라고 말할 수 있으므로
+       VCF에 없는 자리는 BAM에서 depth를 직접 확인합니다.
   3) report.md    : QC·정확도·주요 변이 요약
 """
 import gzip
@@ -20,7 +20,7 @@ MIN_DEPTH = int(cfg["report"]["min_depth_for_ref_call"])
 
 
 def read_vcf(path):
-    """VCF -> dict 목록. INFO는 dict로, FORMAT은 첫 번째 샘플 기준 dict로 풀어 준다."""
+    """VCF -> dict 목록. INFO는 dict로, FORMAT은 첫 번째 샘플 기준 dict로 풀어 줍니다."""
     rows = []
     with gzip.open(path, "rt") as fh:
         for line in fh:
@@ -36,7 +36,7 @@ def read_vcf(path):
 
 
 def first_ann(info):
-    """SnpEff ANN의 첫 항목(영향이 가장 큰 것부터 정렬됨)을 꺼낸다."""
+    """SnpEff ANN의 첫 항목(영향이 가장 큰 것부터 정렬됨)을 꺼냅니다."""
     ann = info.get("ANN", "")
     a = ann.split(",")[0].split("|") if ann else []
     a += [""] * (11 - len(a))
@@ -79,7 +79,7 @@ with open(out.variants, "w") as fh:
         ]) + "\n")
 
 # ---------------------------------------------------------------- 2) PGx 자리
-# 좌표를 손으로 적지 않고 ClinVar에서 rsID로 찾는다(빌드 혼동·오타 방지).
+# 좌표를 손으로 적지 않고 ClinVar에서 rsID로 찾습니다(빌드 혼동·오타 방지).
 clinvar_by_rs = {}
 with gzip.open(inp.clinvar, "rt") as fh:
     for line in fh:
@@ -98,9 +98,9 @@ def depth_at(chrom, pos):
     return int(r.stdout.split()[2]) if r.stdout.strip() else 0
 
 
-# 독립 검증: GIAB truth(여러 시퀀싱 기술로 교차 확인된 HG001의 정답)에서 같은 자리를 조회한다.
+# 독립 검증: GIAB truth(여러 시퀀싱 기술로 교차 확인된 HG001의 정답)에서 같은 자리를 조회합니다.
 #  - truth에 변이가 있으면 그 genotype
-#  - truth에 변이가 없고 고신뢰 영역 안이면 "정답도 변이 없음(0/0)"이라고 말할 수 있다
+#  - truth에 변이가 없고 고신뢰 영역 안이면 "정답도 변이 없음(0/0)"이라고 말할 수 있습니다
 #  - 고신뢰 영역 밖이면 정답 자체가 불확실 -> 검증 불가
 truth = {(v["chrom"], v["pos"], v["ref"], v["alt"]): v for v in read_vcf(inp.truth)}
 confident = []
@@ -197,7 +197,7 @@ for v in final:
 n_filtered = sum(1 for v in annotated if v["filter"] != "PASS")
 md = f"""# {SAMPLE} 변이검출 결과 요약
 
-> 자동 생성 파일 (workflow/scripts/make_report.py). 연구·학습용이며 임상 판독 자료가 아니다.
+> 자동 생성 파일 (workflow/scripts/make_report.py). 연구·학습용이며 임상 판독 자료가 아닙니다.
 
 ## 1. Coverage (타깃 평균 depth {mean_depth}x)
 

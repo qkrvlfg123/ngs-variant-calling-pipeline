@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # WSL 홈에서 실행한 결과 중 "작고 공유할 가치가 있는 것"만 Windows 레포의 docs/example_output/으로 복사.
-# BAM·FASTQ·레퍼런스 같은 대용량 파일은 git에 올리지 않는다(재실행하면 다시 만들어짐).
+# BAM·FASTQ·레퍼런스 같은 대용량 파일은 git에 올리지 않습니다(재실행하면 다시 만들어짐).
 # 사용(WSL 안에서): bash /mnt/c/Users/<사용자>/ngs-variant-calling-pipeline/scripts/export_results.sh
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
